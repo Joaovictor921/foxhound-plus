@@ -1,4 +1,9 @@
-# foxhound
+# foxhound-plus
+
+> **A modified version of [readmet3xt-lab/foxhound](https://github.com/readmet3xt-lab/foxhound)** (GPL-3.0, like
+> the original), aimed at mid-range PCs where the card, not the processor, sets the pace. What changed and what
+> was measured: [docs/findings-midrange.md](docs/findings-midrange.md). The text below is foxhound's own; its
+> download links point to foxhound's releases.
 
 A fork of [VIctory](https://github.com/Marvisak/VIctory), a compatibility layer that runs an Xbox Series title
 natively on Windows from files **you** supply. foxhound is tuned for **NVIDIA RTX** GPUs: DLSS Super Resolution and
