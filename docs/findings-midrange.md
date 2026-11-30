@@ -49,10 +49,11 @@ the card's queue full is not the resolution. Fixing the stall below would not bu
   did not move: the card then had work of ours queued all the time (`nothing of ours queued 0.0 ms`) and the
   landing thread waited ~34 ms a frame for it. Once the CPU and the card overlap, at 1440p with DLSS Balanced
   this card is the wall in this scene.
-- **In both runs the title stopped progressing** where the player follows a guard to the cells: the character stands at
-  the bars and the scene does not go on. Without the switches the same player went past that point. Most
-  likely a fill read on the card out of the copy's source does not give the title what it reads back. Neither
-  switch is to be turned on; no visual fault was seen in the recordings (skin, faces).
+- **In the first two runs the title stopped progressing** where the player follows a guard to the cells: the
+  character stood at the bars and the scene did not go on. In the third (both switches, DLSS Performance) the
+  same player went past it into the next chapter, as in the runs without them: the switches are not shown to
+  cause it, nor cleared of it. No visual fault was seen in the three recordings (skin, faces). The switches
+  stay off because they buy nothing on this card.
 
 ## Also seen
 
