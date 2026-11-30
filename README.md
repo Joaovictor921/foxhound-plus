@@ -359,6 +359,7 @@ fast cores and a large cache matters more than the GPU. Reports from the first p
 | RTX 3080 12 GB | Ryzen 7 5700X | 32 GB DDR4 | about 15 fps |
 | RTX 2080 SUPER | Ryzen 5 2600 | not given | about 12 fps |
 | RX 9060 XT 16 GB | Ryzen 5 7500F | 32 GB DDR5 | 10-25 fps |
+| RTX 3060 12 GB | Ryzen 7 9700X | 32 GB DDR5 | about 20 fps in the prologue (median 19.9 with DLSS Balanced, 20.5 with Performance), frames over 50 ms in most seconds; measured, see [docs/findings-midrange.md](docs/findings-midrange.md) |
 
 **I have an AMD card.** It runs, but this fork's choices are made for NVIDIA cards. Try
 [Belobug/VIctory-Belobug-AMD](https://github.com/Belobug/VIctory-Belobug-AMD), which is tuned on AMD cards.
