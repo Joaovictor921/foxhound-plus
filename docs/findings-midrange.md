@@ -35,6 +35,10 @@ source on the card instead of the submission waiting. Two runs in the prison par
 |---|---|---|---|---|---|---|
 | `VICTORY_PLACED_READS=1` | 18.8 | 53.3 | 12.8 | 31.9 | 1.00 | title memory read 31.7 |
 | and `VICTORY_PLACED_AHEAD_OK=1` | 20.1 | 49.7 | 14.0 | 9.2 | 0.00 | lists in the air 8.5 |
+| both, DLSS Performance | 19.7 | 50.7 | 15.4 | 8.6 | 0.00 | lists in the air |
+
+With the wait gone, a quarter fewer pixels still gave nothing (19.7 fps, the card 95-99 % "busy"): what keeps
+the card's queue full is not the resolution. Fixing the stall below would not buy frame rate on this card.
 
 - **`VICTORY_PLACED_READS` alone made it worse.** Its guard `placed_read_on_cpu` refused a submission every
   frame instead of 0.65-0.87. A counter added for it (the log line `submissions with a step reading a copy at
