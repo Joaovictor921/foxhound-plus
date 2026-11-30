@@ -191,7 +191,9 @@ const PLACED_READER: &str = "a step other than a fill done on the card reads wha
 /// Seen as one character's skin drawn as coloured noise for some seconds in the opening (runs
 /// d1 and rel2b of 2026-11-27, not in v5q and v6q with the same switches).
 fn placed_read_on_cpu(does: &[Does], written: &[(usize, usize)]) -> bool {
-    does.iter().enumerate().any(|(p, d)| {
+    let behind_only = placed_ahead_ok();
+    let mut seen = 0u8;
+    let refused = does.iter().enumerate().any(|(p, d)| {
         let Does::Placed { dst, src, len } = *d else {
             return false;
         };
@@ -199,14 +201,42 @@ fn placed_read_on_cpu(does: &[Does], written: &[(usize, usize)]) -> bool {
             return false;
         }
         let to = (dst, dst + len);
-        does.iter().enumerate().any(|(i, r)| match *r {
-            Does::Read { from, to: end, .. } => meet((from, end), to),
-            Does::Copy { src, len: n, .. } | Does::Fill { src, len: n, .. } => meet((src, src + n), to),
-            Does::Placed { src, len: n, .. } => i != p && meet((src, src + n), to),
-            _ => false,
-        })
-    })
+        let mut any = false;
+        for (i, r) in does.iter().enumerate() {
+            let kind = match *r {
+                Does::Read { from, to: end, .. } if meet((from, end), to) => 0,
+                Does::Copy { src, len: n, .. } if meet((src, src + n), to) => 1,
+                Does::Fill { src, len: n, .. } if meet((src, src + n), to) => 2,
+                Does::Placed { src, len: n, .. } if i != p && meet((src, src + n), to) => 3,
+                _ => continue,
+            };
+            seen |= 1 << (kind * 2 + usize::from(i > p));
+            any |= i > p || !behind_only;
+        }
+        any
+    });
+    for (k, n) in PLACED_WHO.iter().enumerate() {
+        if seen & (1 << k) != 0 {
+            n.fetch_add(1, Ordering::Relaxed);
+        }
+    }
+    refused
 }
+
+/// Whether [`placed_read_on_cpu`] lets a step ahead of the copy at its place read its
+/// destination (`VICTORY_PLACED_AHEAD_OK=1`). Such a step comes before the copy, so it is to
+/// read what was there before it: on the CPU title memory still holds that (flights that write
+/// the destination have the step asked for, and done on the card in front of the lists, or
+/// refused), on the card it runs in front of the lists. Off: refused as before.
+fn placed_ahead_ok() -> bool {
+    static ON: OnceLock<bool> = OnceLock::new();
+    *ON.get_or_init(|| crate::switch::on("VICTORY_PLACED_AHEAD_OK"))
+}
+
+/// Since the last frame-rate line: submissions [`placed_read_on_cpu`] found a step reading a
+/// copy at its place's destination in, by the step (a texture or expanded vertices, a buffer
+/// copy, a fill, another copy at its place) and whether it stands ahead of the copy or behind.
+static PLACED_WHO: [std::sync::atomic::AtomicU64; 8] = [const { std::sync::atomic::AtomicU64::new(0) }; 8];
 
 /// Why [`plan`] refuses for [`place`].
 const BEHIND_PLACED: &str = "a copy at its place in a list writes what it reads, or reads or writes what it writes";
@@ -1282,6 +1312,23 @@ pub(super) fn log(frames: f64) {
         d[3],
         d[4],
     );
+    let who: Vec<f64> = PLACED_WHO.iter().map(|n| n.swap(0, Ordering::Relaxed) as f64 / frames).collect();
+    if who.iter().any(|n| *n > 0.0) {
+        tracing::info!(
+            "submissions with a step reading a copy at its place's destination, per frame, ahead of it / behind it \
+             (VICTORY_PLACED_AHEAD_OK={}): textures or vertices {:.2} / {:.2}, buffer copies {:.2} / {:.2}, fills {:.2} / \
+             {:.2}, other copies at their place {:.2} / {:.2}",
+            u8::from(placed_ahead_ok()),
+            who[0],
+            who[1],
+            who[2],
+            who[3],
+            who[4],
+            who[5],
+            who[6],
+            who[7],
+        );
+    }
     #[cfg(feature = "diagnostics")]
     {
         let noted = NOTED.lock().unwrap_or_else(|e| e.into_inner()).take().unwrap_or_default();

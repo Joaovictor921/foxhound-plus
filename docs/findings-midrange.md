@@ -26,14 +26,29 @@ of upstream `7281175`. Two runs of about five minutes each in the same part of t
 - On the RTX 4070 SUPER of `findings.md` the same wait was 9-14 ms a frame (0.2-0.5 refusals of about 30 ms).
   A card that drains its queue more slowly pays more for every drain: on this card it is the largest cost.
 
-## What to try first
+## Taking the wait away: tried, no gain, and the title stops progressing
 
-`VICTORY_PLACED_READS=1` is the switch written for this case: a fill behind a copy at its place reads the
-copy's source on the card instead of the submission waiting. Off in the launcher because in two of four runs
-on the RTX 4070 SUPER a character's skin was drawn as coloured noise; the guard `placed_read_on_cpu` was added
-for the cause found since, "not tested enough to be on". To test: the same part of the prologue with
-`-More @{VICTORY_PLACED_READS='1'}`, compare the settle wait and the frame time with the table above, and look
-at faces, skin and the water around boats.
+`VICTORY_PLACED_READS=1` is the switch written for this wait: a fill behind a copy at its place reads the copy's
+source on the card instead of the submission waiting. Two runs in the prison part of the prologue, same settings:
+
+| Run | fps | ms/frame | preparing | settle wait | refused/frame | settled for |
+|---|---|---|---|---|---|---|
+| `VICTORY_PLACED_READS=1` | 18.8 | 53.3 | 12.8 | 31.9 | 1.00 | title memory read 31.7 |
+| and `VICTORY_PLACED_AHEAD_OK=1` | 20.1 | 49.7 | 14.0 | 9.2 | 0.00 | lists in the air 8.5 |
+
+- **`VICTORY_PLACED_READS` alone made it worse.** Its guard `placed_read_on_cpu` refused a submission every
+  frame instead of 0.65-0.87. A counter added for it (the log line `submissions with a step reading a copy at
+  its place's destination ... ahead of it / behind it`) put all of them on one kind: **fills ahead of the
+  copy** (0.96-1.00 a frame, nothing behind it). A step ahead of the copy is to read what was there before it,
+  so `VICTORY_PLACED_AHEAD_OK=1` (new, off) lets those through and keeps refusing the ones behind.
+- **With both, no submission was refused** and the wait fell from ~27 ms to ~9 ms a frame, but the frame rate
+  did not move: the card then had work of ours queued all the time (`nothing of ours queued 0.0 ms`) and the
+  landing thread waited ~34 ms a frame for it. Once the CPU and the card overlap, at 1440p with DLSS Balanced
+  this card is the wall in this scene.
+- **In both runs the title stopped progressing** where the player follows a guard to the cells: the character stands at
+  the bars and the scene does not go on. Without the switches the same player went past that point. Most
+  likely a fill read on the card out of the copy's source does not give the title what it reads back. Neither
+  switch is to be turned on; no visual fault was seen in the recordings (skin, faces).
 
 ## Also seen
 
