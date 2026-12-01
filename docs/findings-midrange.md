@@ -55,6 +55,20 @@ the card's queue full is not the resolution. Fixing the stall below would not bu
   cause it, nor cleared of it. No visual fault was seen in the three recordings (skin, faces). The switches
   stay off because they buy nothing on this card.
 
+## The Series S profile: the first real gain
+
+Same settings, `-SeriesS` (the title draws as on the smaller console), no other switch, about six minutes from
+the cell to the robbery:
+
+| Run | fps | ms/frame | preparing | settle wait | refused/frame | draws |
+|---|---|---|---|---|---|---|
+| Series X, DLSS Balanced | 19.9 | 50.2 | 13.7 | 25.8 | 0.65 | ~5,000 |
+| Series S, DLSS Balanced | 25.9 | 38.7 | 18.0 | 13.2 | 0.45 | 3,082 |
+
+- Per minute 22-28 fps in the prison; the robbery (9,600 draws) still falls to 15 fps with 39.5 ms preparing:
+  in the heaviest scenes the submitting thread is the wall whatever the card.
+- No visual fault in the recording; the player went past the guard into the next chapter.
+
 ## Also seen
 
 - **Things appear late at a scene's start** (buildings, a face, for some seconds). No draw is dropped for want
