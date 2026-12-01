@@ -106,6 +106,30 @@ Indirect commands and dispatches are 28 of the 33 ms, work that does not shrink 
 Performance gave nothing). The layer's own copies were 1.7 ms. On this card the Series X profile's ceiling is the
 title's own work: about 20-22 fps with the picture right.
 
+## A translation closer to the console's on 32-lane cards (2026-12-01)
+
+The 752 compute programs of one run, translated as on a 32-lane host (NVIDIA): 102 console wave64 programs need
+a retry; 23 ended "local waves (APPROXIMATE)", each half-wave giving its own results where the console's wave
+gives one. 18 of them translate exactly with their per-lane branches taken wave-wide; 16 are now (`exact_on_32` in
+`victory-shader/src/emit/mod.rs`, `VICTORY_WAVE_EXACT=0` turns it off): the irradiance cache (three programs), the
+hair's shadow masks, the world-space light clusters, the sky probe's fallbacks, a decal resolve, the mip scans and
+others. The particle light atlas's two are left out (they lost the card wave-wide before). Five shadow and decal
+programs stay approximate. Five minutes on the boat, no loss; 16.2-16.6 -> 15.0-15.8 fps.
+
+## Two limits on the light, from ProjectLeonida/mandy (GPL-3.0)
+
+Without the ray structures the title's rays find the sky from everywhere. Two of its results keep that:
+
+- `CS_UpdateHistory`'s kept reflections: bounded to `VICTORY_REFLECT_MOST` (0.5) times the light around, colours far
+  from grey pulled to it (white eyes, an oily sheen on floors). mandy's `LEONIDA_REFLECT_MOST`, after
+  maren-halv/VIctory-DXR.
+- `CS_SpatialFilterAlpha`'s volume, the light of particles and dust: bounded to `VICTORY_AMBIENT_ALPHA` (4) times it
+  (specks all over rooms). mandy's `LEONIDA_AMBIENT_ALPHA`, from KyleS98/VIctory-Neo.
+- A cell of the air's light that is no number is zeroed (black or white patches), after voidopcode/vilocity via mandy.
+
+Both run (the log names roles `Reflect` 1484x835 and `Alpha` 32x16); the opening cutscene's close-ups were clean and
+the frame rate the same (25.3 against 25.9 fps). The launchers set both.
+
 ## Also seen
 
 - **Things appear late at a scene's start** (buildings, a face, for some seconds). No draw is dropped for want

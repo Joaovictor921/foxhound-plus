@@ -15,6 +15,11 @@
 > - **About 5 % faster in water scenes**: the water's tiled light and its reflective caustics are left out by
 >   default (darker, bluer water; the launcher's *Water* option brings the light back).
 > - The Series S profile's volumetric light translates on NVIDIA cards (it was dropped).
+> - **16 lighting, shadow and hair programs translated exactly on NVIDIA cards** instead of approximately (about 5 %
+>   slower on the boat).
+> - **No white glowing eyes, oily floors or bright specks indoors**: the kept reflections and the light of particles
+>   are bounded by the light around (ported from [ProjectLeonida/mandy](https://github.com/ProjectLeonida/mandy),
+>   GPL-3.0).
 > - A 0-100 % progress bar while pipelines compile, in `Foxhound.exe` and in `scripts\play-foxhound.ps1`.
 > - Use a page file of 32 GB or more on a 32 GB PC: with Windows' default the game runs out of memory for
 >   textures and faces load late.

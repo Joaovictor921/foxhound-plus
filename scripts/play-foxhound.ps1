@@ -68,6 +68,9 @@ $settings = @{
     VICTORY_HELPER_PRIORITY = '1'
     # Light without the title's ray tracing: an estimate of indirect light and of reflections
     VICTORY_AMBIENT = '0.8'; VICTORY_AMBIENT_AIR = '1.5'; VICTORY_AMBIENT_SPECULAR = '1'
+    # Kept reflections no brighter than half the light around, and the light of particles and dust in a room's air at
+    # most 4 times it (white eyes, oily floors and specks; ported from ProjectLeonida/mandy, GPL-3.0)
+    VICTORY_REFLECT_MOST = '0.5'; VICTORY_AMBIENT_ALPHA = '4'
     # Pixel programs keep the console's early depth test
     VICTORY_EARLY_DEPTH = '1'
     # Left out: the decal heap's defragmentation (5.6 ms of GPU a frame), the heat-haze pass (smeared blocks), the water's
