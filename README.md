@@ -3,7 +3,23 @@
 > **A modified version of [readmet3xt-lab/foxhound](https://github.com/readmet3xt-lab/foxhound)** (GPL-3.0, like
 > the original), aimed at mid-range PCs where the card, not the processor, sets the pace. What changed and what
 > was measured: [docs/findings-midrange.md](docs/findings-midrange.md). The text below is foxhound's own; its
-> download links point to foxhound's releases.
+> download links point to foxhound's releases. **This version's own build is in
+> [this repository's releases](https://github.com/Joaovictor921/foxhound-plus/releases)**: same use, same files.
+>
+> What it changes (measured on an RTX 3060 12 GB, Ryzen 7 9700X, 32 GB of RAM):
+>
+> - **Faces and objects no longer black or flickering for a minute after a scene starts.** With 32 GB of RAM the
+>   title leaves under 3 GB free, which held texture loading throttled the whole session (10,000-15,000 textures
+>   waiting). It is throttled now below 1 GB free (`VICTORY_PRESSURE_PHYS_MB`, 1024 in the launchers).
+> - **No dark mask on a face at a camera cut** on NVIDIA cards (`VICTORY_SHOW_NEW_LATER` off on NVIDIA only).
+> - **About 5 % faster in water scenes**: the water's tiled light and its reflective caustics are left out by
+>   default (darker, bluer water; the launcher's *Water* option brings the light back).
+> - The Series S profile's volumetric light translates on NVIDIA cards (it was dropped).
+> - A 0-100 % progress bar while pipelines compile, in `Foxhound.exe` and in `scripts\play-foxhound.ps1`.
+> - Use a page file of 32 GB or more on a 32 GB PC: with Windows' default the game runs out of memory for
+>   textures and faces load late.
+>
+> On that PC the Series X profile runs at about 16-22 fps (water and busy scenes lowest); the card is the limit.
 
 A fork of [VIctory](https://github.com/Marvisak/VIctory), a compatibility layer that runs an Xbox Series title
 natively on Windows from files **you** supply. foxhound is tuned for **NVIDIA RTX** GPUs: DLSS Super Resolution and

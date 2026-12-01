@@ -4,6 +4,13 @@ Foxhound (pre-release)
 A compatibility layer that runs one Xbox Series title on Windows.
 No game files are included, and none will be: bring your own copy.
 
+This is foxhound-plus, a modified version of readmet3xt-lab/foxhound
+(GPL-3.0, see LICENSE; source: github.com/Joaovictor921/foxhound-plus).
+It adds: no black or flickering faces and objects on 32 GB PCs, no dark face
+at camera cuts on NVIDIA cards, water scenes about 5 % faster (darker water),
+and a 0-100 % bar while pipelines compile. With 32 GB of RAM, set a page file
+of 32 GB or more.
+
 What you need
 -------------
 - Your own copy of the title (its folder with the .exe).

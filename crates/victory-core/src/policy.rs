@@ -13,6 +13,11 @@ pub const ROOT_MARKER: &str = ".victory-root";
 
 /// The source tree this binary was compiled from.
 fn compiled_workspace_root() -> PathBuf {
+    // A packaged build (`scripts\build-launcher.ps1 -Package` sets `VICTORY_PACKAGED`) keeps the builder's folder
+    // out of the program; the marker check of `ensure_outside_repo` still catches any copy of the tree.
+    if option_env!("VICTORY_PACKAGED").is_some() {
+        return PathBuf::new();
+    }
     // crates/victory-core -> workspace root
     Path::new(env!("CARGO_MANIFEST_DIR")).join("..").join("..")
 }

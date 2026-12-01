@@ -19,11 +19,12 @@ if ($Package) {
     # The layer, built here so that no path of this PC is left in the program (the compiler writes source paths
     # into it for its error messages): into a target folder of its own, so the usual one keeps its build.
     $env:RUSTFLAGS = "--remap-path-prefix=$($env:USERPROFILE)=~ --remap-path-prefix=$repo=. -C target-cpu=x86-64-v3"
+    $env:VICTORY_PACKAGED = '1'   # (no build folder kept in the program: crates\victory-core\src\policy.rs)
     Push-Location $repo
     # (cargo writes its progress to the error stream: that must not end this script)
     $ErrorActionPreference = 'Continue'
     try { & cargo build --profile dist --locked -p victory --target-dir (Join-Path $repo 'target\dist'); $built = $LASTEXITCODE }
-    finally { Pop-Location; Remove-Item Env:RUSTFLAGS; $ErrorActionPreference = 'Stop' }
+    finally { Pop-Location; Remove-Item Env:RUSTFLAGS, Env:VICTORY_PACKAGED; $ErrorActionPreference = 'Stop' }
     if ($built -ne 0) { throw 'the layer did not build' }
     $victory = Join-Path $repo 'target\dist\dist\victory.exe'
     $dir = Join-Path $repo 'target\foxhound-windows-x64'
