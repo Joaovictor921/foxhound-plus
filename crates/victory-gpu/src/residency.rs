@@ -111,10 +111,32 @@ pub(crate) fn limited_host_ram() -> bool {
 }
 
 fn next_pressure(was: bool, physical: u64, commit: u64) -> bool {
+    next_pressure_at(was, physical, commit, physical_floor())
+}
+
+/// The free RAM at which pressure begins (it ends 2 GiB above it).
+/// `VICTORY_PRESSURE_PHYS_MB`; 3 GiB when unset. On a 32 GiB PC the title
+/// leaves 2.7-2.9 GB free in play, so with 3 GiB pressure never ends: the
+/// catch-up for a backlog of textures is off and faces and objects stay
+/// black or flicker for a minute or more while 10,000-15,000 wait. With a
+/// page file large enough that commit is not short, a lower floor keeps
+/// them coming; commit still enters pressure as before.
+fn physical_floor() -> u64 {
+    static FLOOR: OnceLock<u64> = OnceLock::new();
+    *FLOOR.get_or_init(|| {
+        let mb = std::env::var("VICTORY_PRESSURE_PHYS_MB").ok().and_then(|v| v.trim().parse::<u64>().ok());
+        if let Some(mb) = mb {
+            tracing::info!(mb, "host memory pressure begins at this much free RAM (VICTORY_PRESSURE_PHYS_MB)");
+        }
+        mb.map_or(3 * GIB, |mb| mb * MIB)
+    })
+}
+
+fn next_pressure_at(was: bool, physical: u64, commit: u64, floor: u64) -> bool {
     if was {
-        physical < 5 * GIB || commit < 6 * GIB
+        physical < floor + 2 * GIB || commit < 6 * GIB
     } else {
-        physical <= 3 * GIB || commit <= 4 * GIB
+        physical <= floor || commit <= 4 * GIB
     }
 }
 
@@ -200,6 +222,16 @@ mod tests {
         assert!(next_pressure(true, 6 * GIB, 5 * GIB));
         assert!(!next_pressure(true, 5 * GIB, 6 * GIB));
         assert!(!next_pressure(false, 4 * GIB, 5 * GIB));
+    }
+
+    #[test]
+    fn a_lower_physical_floor_leaves_commit_as_it_was() {
+        let floor = GIB;
+        assert!(!next_pressure_at(false, 2 * GIB, 20 * GIB, floor));
+        assert!(next_pressure_at(false, GIB, 20 * GIB, floor));
+        assert!(next_pressure_at(false, 12 * GIB, 4 * GIB, floor));
+        assert!(next_pressure_at(true, 2 * GIB, 20 * GIB, floor));
+        assert!(!next_pressure_at(true, 3 * GIB, 20 * GIB, floor));
     }
 
     #[test]

@@ -531,6 +531,9 @@ namespace Foxhound
             "VICTORY_HEAP_SYNC_AT_SUBMIT=1", "VICTORY_HELPER_PRIORITY=1", "VICTORY_AMBIENT=0.8", "VICTORY_AMBIENT_AIR=1.5",
             "VICTORY_AMBIENT_SPECULAR=1", "VICTORY_EARLY_DEPTH=1", "VICTORY_LEAVE_OUT=02384a60fda6f2d0,731a39171b568298",
             "VICTORY_PIPELINE_BOOK=1",
+            // Texture prefetch throttled below 1 GB of free RAM instead of 3: a 32 GB PC sits at 2.7-2.9 GB in play,
+            // so it stayed throttled all session and 10,000-15,000 textures waited for a minute (faces, objects black).
+            "VICTORY_PRESSURE_PHYS_MB=1024",
         };
 
         // Switches that do not change a shader's translation: left out of the stamp that decides
@@ -575,6 +578,10 @@ namespace Foxhound
         {
             Dictionary<string, string> env = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
             foreach (string kv in Base) { int eq = kv.IndexOf('='); env[kv.Substring(0, eq)] = kv.Substring(eq + 1); }
+            // NVIDIA: a new texture is shown at once. Held back (the slot on the neutral texture until the lists sent
+            // before it had run, a guard against AMD device losses) a face at a camera cut was a dark mask for a frame;
+            // off on an RTX 3060, none seen in a session, no loss (2026-12-01).
+            if (card.Nvidia) env["VICTORY_SHOW_NEW_LATER"] = "0";
             string res = s.Get("resolution", "1440");
             if (res == "1440") env["VICTORY_NATIVE_1440P"] = "1";
             string dlss = s.Get("dlss", "balanced");
@@ -1818,7 +1825,7 @@ namespace Foxhound
                     double left = done > 0 ? spent * (all - done) / done : 0;
                     string rest = left >= 90 ? string.Format("about {0:0} minutes left", left / 60) : string.Format("about {0:0} s left", left);
                     string slow = left >= 600 ? " The graphics driver is compiling them anew (after an update, or the first time from this folder). Skip starts the game now; they are then compiled as scenes need them, with a slow picture at first." : "";
-                    Stage("Compiling pipelines", string.Format("{0:N0} of {1:N0}, {2}.", done, all, rest) + slow, done, all);
+                    Stage(string.Format("Compiling pipelines: {0} %", all > 0 ? 100L * done / all : 0), string.Format("{0:N0} of {1:N0}, {2}.", done, all, rest) + slow, done, all);
                 });
                 Ui(delegate { if (loading != null) loading.CanSkip(false); });
                 if (cancelled) { Ui(delegate { BackToLauncher("Cancelled."); }); return; }

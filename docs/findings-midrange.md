@@ -69,6 +69,43 @@ the cell to the robbery:
   in the heaviest scenes the submitting thread is the wall whatever the card.
 - No visual fault in the recording; the player went past the guard into the next chapter.
 
+## Faces and objects black or flickering: two causes, both fixed (2026-12-01)
+
+The page file was raised to 32-48 GB first (commit limit 63 GB): with Windows' 8.7 GB the commit left was about
+1 GB, `critical_commit` held texture prefetch to 16 MB a frame, and faces showed only hair and lips.
+
+- **Free RAM, not commit, then kept prefetch throttled.** `residency::next_pressure` begins at 3 GB of free RAM
+  and ends at 5. On 32 GB the title leaves 2.7-2.9 GB free in play, so pressure began a minute in and never ended:
+  10,000-15,000 textures picked by index waited for over a minute in the cell scene (people and objects drawn
+  black, then right). `VICTORY_PRESSURE_PHYS_MB` (new; 3072 when unset) moves that floor; at 1024, with 17-23 GB of
+  commit left, a backlog of 19,600 fell to 2,700 in 40 s against over 70 s before. Free RAM still fell under 1 GB
+  twice in eleven minutes (pressure, then cleared once). The launchers now set 1024.
+- **A face at a camera cut was a dark mask with white eyes for one frame.** Seen frame by frame in a recording:
+  the frame after the cut, then right. `VICTORY_SHOW_NEW_LATER=1` (on in the launchers, ported from an AMD fork
+  against device losses) holds a slot whose texture was made while earlier lists ran on the neutral texture until
+  they finish: 3,083 such slots in five minutes. Off, six minutes on the Series X profile with no dark face and no
+  loss. The launchers turn it off on NVIDIA cards only.
+
+## The Series S profile's faults
+
+In the same days the Series S profile showed what Series X did not: people in the yard's fog as dark silhouettes,
+faces flickering. The yard was not reached again with its volumetric light left out, so whether that fix (below)
+or the profile itself is to blame is open. On the boat it was not faster: 20.7 fps against 22.5 on Series X (the
+Series X run shorter, mostly cutscene). Series X stays the profile to play.
+
+- On 32-lane cards the untiled `CS_TransmissionVolumetrics` the Series S profile uses (`6871d6e4b3ac9a10`) was
+  refused ("no wave32 lowering") and its dispatches dropped every frame; its digest is now among the programs whose
+  branches are taken wave-wide (17 branches), and it translates. `CS_CollectTriangles_Meshlets`
+  (`6b82bc7d22016cb5`) is still refused: its own LDS is the whole 32 KiB of a host group.
+
+## Where the card's time goes (timing run, Series X, opening)
+
+`VICTORY_GPU_TIMING=1` in the diagnostics build: the title's commands took 32-34 ms of the card a frame, spread
+over some 930 kinds; the longest kind 2.4 ms a frame (an indirect draw), no translated program far out of line.
+Indirect commands and dispatches are 28 of the 33 ms, work that does not shrink with the resolution (why DLSS
+Performance gave nothing). The layer's own copies were 1.7 ms. On this card the Series X profile's ceiling is the
+title's own work: about 20-22 fps with the picture right.
+
 ## Also seen
 
 - **Things appear late at a scene's start** (buildings, a face, for some seconds). No draw is dropped for want

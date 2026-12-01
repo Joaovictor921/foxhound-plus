@@ -707,6 +707,10 @@ pub fn emit(
                     // trustno1-coder/VIctory-NVIDIA#101.
                     | [0xf1, 0xf1, 0x61, 0xe4, 0x7e, 0xef, 0xa3, 0x64, 0x69, 0x18, 0x39, 0xfd, 0x72, 0x06, 0xcc, 0xf6]
                     | [0x4f, 0xa5, 0x83, 0x20, 0xd7, 0x61, 0xbf, 0x55, 0x81, 0x20, 0xf9, 0x2c, 0x19, 0xd3, 0x84, 0xaa]
+                    // The untiled one the Series S profile uses (6871d6e4b3ac9a10): refused
+                    // otherwise ("no wave32 lowering") on 32-lane cards; widened it translates
+                    // (17 branches taken wave-wide).
+                    | [0xc4, 0x0b, 0xd9, 0x53, 0x09, 0x6e, 0x88, 0x25, 0xce, 0x64, 0x50, 0xb5, 0x53, 0xf1, 0x23, 0x5c]
                     // The GPU particle emitters from models (`GpuParticleEmit:CS_Emit_Dynamic_Model_Skinned`
                     // ae0deeafe219c15c, `_AttachMesh_Skinned` 5e3dd99e0f067aee, `_EdgeHashGrid`
                     // 57f1b81de55c2842, `_AttachMesh` 407eca669212d400; groups of 64): refused

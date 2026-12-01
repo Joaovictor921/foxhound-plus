@@ -1,4 +1,4 @@
-﻿# Starts your own copy of the title on foxhound with the settings tested on an RTX 4070 SUPER (Series X profile,
+# Starts your own copy of the title on foxhound with the settings tested on an RTX 4070 SUPER (Series X profile,
 # 2560x1440 output, DLSS Quality when NVIDIA Streamline is set up).
 #
 #   .\scripts\play-foxhound.ps1 -Exe 'D:\MyDump\game_scarlett_master.exe'
@@ -9,6 +9,7 @@
 #   .\scripts\play-foxhound.ps1 -Exe ... -More @{VICTORY_AMBIENT_SPECULAR='0'}   add or override switches
 #   .\scripts\play-foxhound.ps1 -Exe ... -PrepareOnly         translate shaders and compile pipelines, do not start
 #   .\scripts\play-foxhound.ps1 -Exe ... -NoPrepare           start at once (the run compiles what is missing: stutter)
+#   .\scripts\play-foxhound.ps1 -Exe ... -NoProgressWindow    no window with a 0-100 % bar while pipelines compile
 #
 # Before the title starts, the launcher translates the title's shaders (a few minutes, once per build of foxhound
 # and per set of switches) and compiles every pipeline earlier runs asked for (minutes after a new build or driver,
@@ -32,6 +33,7 @@ param(
     [ValidateRange(1, 1000)][int]$Fps = 0,
     [switch]$PrepareOnly,
     [switch]$NoPrepare,
+    [switch]$NoProgressWindow,
     [hashtable]$More = @{}
 )
 $repo = Split-Path $PSScriptRoot -Parent
@@ -72,6 +74,15 @@ $settings = @{
     VICTORY_LEAVE_OUT = '02384a60fda6f2d0,731a39171b568298'
     # Pipelines the title makes are written down, so `victory warm` can make them ahead
     VICTORY_PIPELINE_BOOK = '1'
+    # Texture prefetch throttled below 1 GB of free RAM instead of 3: a 32 GB PC sits at 2.7-2.9 GB in play, so it
+    # stayed throttled all session and 10,000-15,000 textures waited for a minute (faces and objects black)
+    VICTORY_PRESSURE_PHYS_MB = '1024'
+}
+# NVIDIA: a new texture is shown at once. Held back (its slot on the neutral texture until the lists sent before it
+# had run, a guard against AMD device losses) a face at a camera cut was a dark mask for a frame; off on an RTX 3060,
+# none seen in a session and no loss (2026-12-01)
+if (@(Get-CimInstance Win32_VideoController -ErrorAction SilentlyContinue | ForEach-Object Name) -match 'NVIDIA') {
+    $settings.VICTORY_SHOW_NEW_LATER = '0'
 }
 if (-not $SeriesS) {
     if ($Res -eq '1440') { $settings.VICTORY_NATIVE_1440P = '1' }
@@ -124,7 +135,52 @@ if (-not $NoPrepare) {
             if ($LASTEXITCODE -eq 0) { [IO.File]::WriteAllText($stampFile, $stamp) }
         }
         Write-Host 'Compiling the pipelines earlier runs asked for (seconds, or minutes after a new build or driver)...'
-        & $victory warm 2>&1 | ForEach-Object { $l = "$_"; if ($l -match '^\d+ of \d+') { Write-Host "  $l" } elseif ($l -notmatch '^\d{4}-\d\d-\d\dT') { $l } } | Select-Object -Last 2
+        # A small window with a bar from 0 to 100 % while they compile (-NoProgressWindow: none). It reads
+        # "<done> <all> <seconds>" from a file the lines below write, and closes when the step ends.
+        $progressFile = Join-Path $env:TEMP "foxhound-warm-$PID.txt"
+        Remove-Item $progressFile -ErrorAction SilentlyContinue
+        $window = $null
+        if (-not $NoProgressWindow) {
+            $windowScript = @'
+param([string]$Progress)
+Add-Type -AssemblyName System.Windows.Forms, System.Drawing
+$f = New-Object Windows.Forms.Form
+$f.Text = 'Foxhound: compiling pipelines'; $f.Size = New-Object Drawing.Size(480, 150); $f.TopMost = $true
+$f.FormBorderStyle = 'FixedDialog'; $f.MaximizeBox = $false; $f.StartPosition = 'CenterScreen'
+$bar = New-Object Windows.Forms.ProgressBar
+$bar.Location = New-Object Drawing.Point(20, 20); $bar.Size = New-Object Drawing.Size(420, 30)
+$label = New-Object Windows.Forms.Label
+$label.Location = New-Object Drawing.Point(20, 62); $label.Size = New-Object Drawing.Size(420, 40)
+$label.Font = New-Object Drawing.Font('Segoe UI', 10); $label.Text = 'Starting...'
+$f.Controls.Add($bar); $f.Controls.Add($label)
+$t = New-Object Windows.Forms.Timer; $t.Interval = 1000
+$t.Add_Tick({
+    $words = "$(Get-Content $Progress -ErrorAction SilentlyContinue)" -split ' '
+    if ($words.Count -lt 3) { return }
+    $done = [double]$words[0]; $all = [double]$words[1]; $spent = [double]$words[2]
+    if ($all -le 0) { return }
+    $p = [int][Math]::Floor(100 * $done / $all); $bar.Value = [Math]::Min(100, $p)
+    $left = if ($done -gt 0) { ($all - $done) * $spent / $done } else { 0 }
+    $rest = if ($left -ge 90) { 'about {0:0} min left' -f ($left / 60) } else { 'about {0:0} s left' -f $left }
+    $label.Text = '{0} %   ({1:N0} of {2:N0}, {3})' -f $p, $done, $all, $rest
+})
+$t.Start(); [void]$f.ShowDialog()
+'@
+            # (powershell's own -WindowStyle Hidden hides its console only; Start-Process's would hide the form too)
+            $windowFile = Join-Path $env:TEMP 'foxhound-warm-window.ps1'
+            [IO.File]::WriteAllText($windowFile, $windowScript)
+            $window = Start-Process powershell -PassThru -ArgumentList '-NoProfile', '-WindowStyle', 'Hidden', '-ExecutionPolicy', 'Bypass', '-File', $windowFile, '-Progress', $progressFile
+        }
+        try {
+            & $victory warm 2>&1 | ForEach-Object {
+                $l = "$_"
+                if ($l -match '^(\d+) of (\d+), (\d+) s') { Write-Host "  $l"; [IO.File]::WriteAllText($progressFile, "$($Matches[1]) $($Matches[2]) $($Matches[3])") }
+                elseif ($l -notmatch '^\d{4}-\d\d-\d\dT') { $l }
+            } | Select-Object -Last 2
+        } finally {
+            if ($window -and -not $window.HasExited) { Stop-Process -Id $window.Id -ErrorAction SilentlyContinue }
+            Remove-Item $progressFile -ErrorAction SilentlyContinue
+        }
     } finally { Pop-Location; Remove-Item Env:VICTORY_HOST_WAVE -ErrorAction SilentlyContinue }
 }
 if ($PrepareOnly) { return }
