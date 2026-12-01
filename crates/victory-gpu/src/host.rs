@@ -4661,6 +4661,7 @@ mod card_steps;
 pub(crate) mod indirects;
 #[cfg(feature = "diagnostics")]
 mod panel;
+mod trainer;
 mod place;
 mod send;
 pub(crate) use send::{goes_as_words, words_under};
@@ -10828,6 +10829,8 @@ struct Presenter {
     presents_tearing: bool,
     #[cfg(feature = "diagnostics")]
     panel: panel::Panel,
+    /// The trainer menu (F4) laid over the picture (`victory-menu`).
+    trainer: trainer::Overlay,
 }
 
 /// Whether the swap chain may show a frame at once rather than at the next
@@ -11628,6 +11631,10 @@ impl Host {
             };
             #[cfg(feature = "diagnostics")]
             p.panel.draw(self, copy, &back, (width, height), format);
+            // The trainer menu (F4) while it is open: one atomic load otherwise.
+            if victory_menu::work() & victory_menu::DRAW != 0 {
+                p.trainer.draw(self, copy, &back, (width, height), format);
+            }
             #[cfg(not(feature = "diagnostics"))]
             let _ = frame;
             if composed {
@@ -11812,6 +11819,7 @@ impl Host {
                 presents_tearing: tearing,
                 #[cfg(feature = "diagnostics")]
                 panel: panel::Panel::new(),
+                trainer: trainer::Overlay::new(height),
             })
         }
     }

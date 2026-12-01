@@ -1409,6 +1409,8 @@ mod host {
             }
             self.empty_until[slot] = None;
             self.hid_slot[slot] = false;
+            // The trainer menu's buttons while it is open (its d-pad, A and B): not the title's.
+            state.Gamepad.wButtons &= !victory_menu::withheld_pad();
             #[allow(unused_mut)]
             let mut pad = convert(&state.Gamepad);
             // The scripted keys (`VICTORY_KEYS`) also press the first
@@ -1432,6 +1434,8 @@ mod host {
                 // mouse buttons (below 0x08).
                 let held: Vec<u8> = (0x08..=0xFE_u8)
                     .filter(|vk| !(0x10..=0x12).contains(vk) && !down.contains(vk))
+                    // The trainer menu's keys while it is open (F4, arrows, Enter, Backspace, the number pad).
+                    .filter(|&vk| !victory_menu::withheld_key(vk))
                     // SAFETY: plain queries.
                     .filter(|&vk| unsafe { GetAsyncKeyState(i32::from(vk)) } < 0)
                     .collect();
