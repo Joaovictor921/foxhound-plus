@@ -127,7 +127,7 @@ impl<T> Default for Owned<T> {
 
 /// Tests that change these settings take turns.
 /// What the runtime can do with the local player by reading and writing the
-/// title's memory (`apps/leonida/src/player.rs`), for the Teleport page and
+/// title's memory (the player module of the runtime it came from), for the Teleport page and
 /// `foxhound.teleport`. Set once by the runtime; without it every teleport
 /// says it is not available.
 pub struct PlayerHook {
@@ -158,7 +158,7 @@ pub fn player() -> Option<&'static PlayerHook> {
 }
 
 /// What the runtime can do in the title itself, through the title's own code on the title's own thread
-/// (`apps/leonida/src/game_actions.rs`, `VICTORY_GAME_ACTIONS=1`): wanted level, time of day, weather, the
+/// (its game-actions module, `VICTORY_GAME_ACTIONS=1`): wanted level, time of day, weather, the
 /// title's cheats. Each answers `None` for an item that is not its own, and the menu then asks elsewhere.
 pub struct GameHook {
     /// `Ok` when the item can work now, else why not.
