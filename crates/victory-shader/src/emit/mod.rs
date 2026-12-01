@@ -912,8 +912,23 @@ fn exact_on_32(digest: &[u8; 16]) -> bool {
         // CS_ShadowRenderTiledMiscAlphaPPPC (fa0bd10a35bfef3c)
         [0x68, 0xbf, 0x77, 0x35, 0x1a, 0xdc, 0x9d, 0x64, 0xac, 0xb7, 0x45, 0xb2, 0x2d, 0x0b, 0xe9, 0xd3],
     ];
-    static ON: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
-    *ON.get_or_init(|| std::env::var_os("VICTORY_WAVE_EXACT").is_none_or(|v| v != "0")) && LIST.contains(digest)
+    // The particle light atlas, exact wave-wide too, but runs 121-124 (another PC, every
+    // program wave-wide) lost the card in a submission of these two: only when asked
+    // (`VICTORY_WAVE_EXACT_PARTICLES=1`) until a long session has run them.
+    const PARTICLES: [[u8; 16]; 2] = [
+        // CS_lightAtlas_Sprite (2561af9577c47289)
+        [0x92, 0x32, 0x87, 0x56, 0x09, 0x1f, 0x4d, 0xd7, 0x62, 0x49, 0x4d, 0xc0, 0x7e, 0x8d, 0x80, 0xac],
+        // CS_lightAtlas_Trail (c06aa62112ffba4c)
+        [0xcb, 0xa7, 0x9e, 0xd7, 0xe1, 0xb4, 0xe5, 0x27, 0x3f, 0xa4, 0x89, 0x5a, 0x50, 0x2c, 0xef, 0x0a],
+    ];
+    static ON: std::sync::OnceLock<(bool, bool)> = std::sync::OnceLock::new();
+    let (on, particles) = *ON.get_or_init(|| {
+        (
+            std::env::var_os("VICTORY_WAVE_EXACT").is_none_or(|v| v != "0"),
+            std::env::var_os("VICTORY_WAVE_EXACT_PARTICLES").is_some_and(|v| v == "1"),
+        )
+    });
+    on && (LIST.contains(digest) || particles && PARTICLES.contains(digest))
 }
 
 /// `p` (a console wave64 compute program on a host of 32-lane waves) with the per-lane
