@@ -76,7 +76,9 @@ $settings = @{
     # Left out: the decal heap's defragmentation (5.6 ms of GPU a frame), the heat-haze pass (smeared blocks), the water's
     # tiled light (5dc3b..., 6f225...: darker, bluer water) and the reflective caustics' resolve (34fb5...): on an RTX 3060
     # driving the boat 15.4-15.8 -> 16.2-16.5 fps (2026-12-01)
-    VICTORY_LEAVE_OUT = '02384a60fda6f2d0,731a39171b568298,5dc3b25986622949,6f225b641c5b0708,34fb51b8a0312e82'
+    # and the motion blur's first pass (CS_MotionBlurDownSample*, four variants): it blurs by one frame's movement, so
+    # at 15-25 fps its smears are long and break into blocks on camera turns (ProjectLeonida/mandy, voidopcode/vilocity)
+    VICTORY_LEAVE_OUT = '02384a60fda6f2d0,731a39171b568298,5dc3b25986622949,6f225b641c5b0708,34fb51b8a0312e82,51e19585b4753814,aaabcd7a8ec90db8,9f3ecb8d133084bf,2a00e6082220d9a5'
     # Pipelines the title makes are written down, so `victory warm` can make them ahead
     VICTORY_PIPELINE_BOOK = '1'
     # Texture prefetch throttled below 1 GB of free RAM instead of 3: a 32 GB PC sits at 2.7-2.9 GB in play, so it
