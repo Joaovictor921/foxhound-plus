@@ -385,6 +385,9 @@ struct Lower<'a> {
     mask_ok: bool,
     /// Ballots of masks read as data, by low dword: (low, high).
     ballots: HashMap<Value, (V, V)>,
+    /// Ballots asked and exchanged where they are read ([`Self::late_here`]), with the IR
+    /// block they were asked in: good for the rest of that block only.
+    late_ballots: HashMap<Value, ((V, V), usize)>,
     /// Masks whose ballot is being built: a mask whose lane bit needs its
     /// own value as a number (an opaque mask keyed by a dword it shares
     /// with another) would otherwise recurse until the stack overflows.
@@ -1015,6 +1018,16 @@ pub(super) fn wave_local(p: &Program, st: &Structured) -> Result<(), (usize, &'s
         return Err((0, MIXED));
     }
     pass(&mut kind, &mut firsts, true)
+}
+
+/// Whether, in a group of several console waves, a lane mask made in a block lowered already
+/// is exchanged by the halves where it is read, when every lane runs there
+/// (`VICTORY_WAVE_LATE_EXCHANGE=0`: refused there, as before). Without it the tiled cascaded
+/// shadows (`CS_ShadowRenderTiled*PPPC`, four programs) were translated only approximately on
+/// 32-lane hosts.
+fn late_exchange() -> bool {
+    static ON: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
+    *ON.get_or_init(|| std::env::var_os("VICTORY_WAVE_LATE_EXCHANGE").is_none_or(|v| v != "0"))
 }
 
 /// The mode of a group barrier the translation adds (host waves meeting):
@@ -2090,6 +2103,7 @@ impl<'a> Lower<'a> {
             },
             mask_ok: false,
             ballots: HashMap::new(),
+            late_ballots: HashMap::new(),
             balloting: HashSet::new(),
             def_block: p
                 .blocks
@@ -3890,10 +3904,13 @@ impl<'a> Lower<'a> {
             }
             return Err(MASK_ELSEWHERE);
         }
-        let (x, y) = match self.ballots.get(&lo) {
-            Some(&xy) => xy,
+        let late_kept = self.late_ballots.get(&lo).filter(|(_, b)| *b == self.cur_ir).map(|&(xy, _)| xy);
+        let (x, y) = match self.ballots.get(&lo).copied().or(late_kept) {
+            Some(xy) => xy,
             None => {
+                let late = self.late_here(made);
                 let at = match self.def_block.get(&lo) {
+                    _ if late => self.cur,
                     // Program inputs (EXEC on entry).
                     None => self.s.entry,
                     Some(&b) if b == self.cur_ir => self.cur,
@@ -3925,6 +3942,12 @@ impl<'a> Lower<'a> {
                         return Err(DIVERGENT_MASK_EXCHANGE);
                     }
                     xy = self.exchange_halves(at, xy.0)?;
+                    if late {
+                        // exchanged at this use (`exchange_halves`): its results are of this
+                        // block on, not of the mask's, so another block asks again
+                        self.late_ballots.insert(lo, (xy, self.cur_ir));
+                        return Ok(if high { xy.1 } else { xy.0 });
+                    }
                 }
                 self.ballots.insert(lo, xy);
                 xy
@@ -4761,8 +4784,8 @@ impl<'a> Lower<'a> {
             return Ok((lo, hi));
         }
         if self.pairs.is_some() {
+            // (the meeting would split a block lowered already: see [`Self::late_here`])
             if at != self.cur {
-                // (the meeting would split a block lowered already)
                 return Err("a lane mask exchanged after its block, in a group of several console waves");
             }
             return Ok(self.exchange_pairs(&[mine])[0]);
@@ -4825,6 +4848,7 @@ impl<'a> Lower<'a> {
         }
         let made = self.def_block.get(&scc).copied();
         let at = match made {
+            _ if self.late_here(made) => self.cur,
             None => self.s.entry,
             Some(b) if b == self.cur_ir => self.cur,
             Some(b) => self.tail[b].ok_or("a lane mask written after its use")?,
@@ -4906,6 +4930,22 @@ impl<'a> Lower<'a> {
     }
 
     /// Whether every lane runs IR block `b` (always true without `exchange`).
+    /// Whether a lane mask made in IR block `made` (`None`: on entry) and read here is asked
+    /// and exchanged here rather than where it was made ([`late_exchange`]): two host waves
+    /// in a group of several console waves meet by a loop, which cannot go into a block
+    /// lowered already. Only where every lane runs both there and here: the mask's bits are
+    /// then those of every lane in both places, so asking here gives what asking there gave,
+    /// and both host waves come here.
+    fn late_here(&self, made: Option<usize>) -> bool {
+        late_exchange()
+            && self.pairs.is_some()
+            && self.exchange.as_ref().is_some_and(|e| !e.1)
+            && !self.local
+            && made != Some(self.cur_ir)
+            && made.is_none_or(|b| self.all_lanes(b))
+            && self.all_lanes(self.cur_ir)
+    }
+
     fn all_lanes(&self, b: usize) -> bool {
         self.exchange.as_ref().is_none_or(|(_, _, all)| all.get(b).copied().unwrap_or(false))
     }
