@@ -70,8 +70,10 @@ $settings = @{
     VICTORY_AMBIENT = '0.8'; VICTORY_AMBIENT_AIR = '1.5'; VICTORY_AMBIENT_SPECULAR = '1'
     # Pixel programs keep the console's early depth test
     VICTORY_EARLY_DEPTH = '1'
-    # Left out: the decal heap's defragmentation (5.6 ms of GPU a frame) and the heat-haze pass (smeared blocks)
-    VICTORY_LEAVE_OUT = '02384a60fda6f2d0,731a39171b568298'
+    # Left out: the decal heap's defragmentation (5.6 ms of GPU a frame), the heat-haze pass (smeared blocks), the water's
+    # tiled light (5dc3b..., 6f225...: darker, bluer water) and the reflective caustics' resolve (34fb5...): on an RTX 3060
+    # driving the boat 15.4-15.8 -> 16.2-16.5 fps (2026-12-01)
+    VICTORY_LEAVE_OUT = '02384a60fda6f2d0,731a39171b568298,5dc3b25986622949,6f225b641c5b0708,34fb51b8a0312e82'
     # Pipelines the title makes are written down, so `victory warm` can make them ahead
     VICTORY_PIPELINE_BOOK = '1'
     # Texture prefetch throttled below 1 GB of free RAM instead of 3: a 32 GB PC sits at 2.7-2.9 GB in play, so it
