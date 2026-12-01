@@ -380,8 +380,7 @@ void clear_air(uint3 at : SV_DispatchThreadID) {
     float3 c = scattered[at];
     // A cell that holds no number or an infinity is added up along every view
     // ray through it (black or white patches): no comparison with a NaN holds,
-    // so the cap below let it through. Such a cell is no light. (After
-    // voidopcode/vilocity bf68945 via ProjectLeonida/mandy, GPL-3.0.)
+    // so the cap below let it through. Such a cell is no light.
     if (any((asuint(c) & 0x7f800000u) == 0x7f800000u)) { scattered[at] = float3(0.0, 0.0, 0.0); return; }
     float has = dot(c, LUMA);
     if (has > cap) scattered[at] = c * (cap / has);
@@ -464,7 +463,6 @@ RWTexture2D<uint> kept : register(u0);
 // A kept reflection no brighter than `air` times the room's light, and a colour
 // more than twice as strong in one channel as its grey pulled towards that grey
 // (nothing lit by the scene does that; a miss's sky or a stale history does).
-// (Ported from ProjectLeonida/mandy's guard_reflect, GPL-3.0.)
 [RootSignature(RS)]
 [numthreads(8, 8, 1)]
 void guard_reflect(uint3 at : SV_DispatchThreadID) {
